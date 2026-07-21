@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>♻️ Пластиковая Одиссея</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-touch-callout: none; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0a1a;
+            touch-action: none;
+            position: fixed;
+        }
+        .game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a1a;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            background: #1a1a2e;
+            touch-action: none;
+        }
+        #ui {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            background: rgba(0,0,0,0.8);
+            padding: 5px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+            flex-wrap: wrap;
+            justify-content: center;
+            pointer-events: none;
+        }
+        #ui span { display: flex; align-items: center; gap: 3px; }
+        #bonus-indicator {
+            position: absolute;
+            top: 55px;
+            right: 10px;
+            color: #ffeb3b;
+            font-size: 14px;
+            background: rgba(0,0,0,0.8);
+            padding: 3px 12px;
+            border-radius: 16px;
+            border: 1px solid #ffeb3b;
+            display: none;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #dialog {
+            display: block;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.92);
+            backdrop-filter: blur(10px);
+            padding: 24px 28px;
+            border-radius: 24px;
+            text-align: center;
+            z-index: 30;
+            border: 2px solid rgba(255,215,0,0.3);
+            max-width: 85%;
+            min-width: 200px;
+        }
+        #dialog .hero-emoji { font-size: 48px; display: block; margin-bottom: 4px; }
+        #dialog h2 { color: #ffd700; font-size: 20px; margin-bottom: 4px; }
+        #dialog p { color: #e0e0e0; font-size: 15px; margin: 6px 0; line-height: 1.4; }
+        #dialog button {
+            margin-top: 12px;
+            padding: 10px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #ffd700, #ffb300);
+            color: #1a1a2e;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #win {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ffd700, #ffb300);
+            padding: 24px 28px;
+            border-radius: 24px;
+            text-align: center;
+            z-index: 20;
+            min-width: 240px;
+            border: 3px solid white;
+            box-shadow: 0 0 60px rgba(255,215,0,0.4);
+        }
+        #win h2 { color: #1a1a2e; font-size: 22px; margin-bottom: 4px; }
+        #win p { color: #1a1a2e; font-size: 16px; margin: 3px 0; }
+        #win .stats { font-size: 14px; color: #2a2a4e; margin-top: 4px; }
+        #win button {
+            margin-top: 12px;
+            padding: 10px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 24px;
+            background: #1a1a2e;
+            color: white;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #shop {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10,10,30,0.96);
+            backdrop-filter: blur(12px);
+            padding: 20px 24px;
+            border-radius: 24px;
+            text-align: center;
+            z-index: 25;
+            border: 2px solid #ffd700;
+            min-width: 260px;
+            max-width: 90%;
+        }
+        #shop h2 { color: #ffd700; font-size: 24px; margin-bottom: 8px; }
+        #shop .coins { color: #fff; font-size: 18px; margin-bottom: 12px; }
+        #shop .items { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; }
+        #shop .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.06);
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+            color: white;
+            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        #shop .item button {
+            padding: 5px 16px;
+            border: none;
+            border-radius: 16px;
+            background: #ffd700;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-size: 14px;
+        }
+        #shop .item button:disabled { opacity: 0.4; cursor: not-allowed; }
+        #shop .close-btn {
+            margin-top: 14px;
+            padding: 8px 24px;
+            border: none;
+            border-radius: 16px;
+            background: #e94560;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #touch-controls {
+            display: flex;
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            padding: 0 12px;
+            justify-content: space-between;
+            z-index: 15;
+            pointer-events: none;
+        }
+        #touch-controls .dpad {
+            display: grid;
+            grid-template-columns: 50px 50px 50px;
+            grid-template-rows: 50px 50px 50px;
+            gap: 4px;
+            pointer-events: auto;
+        }
+        #touch-controls .dpad button {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #touch-controls .dpad button:active {
+            background: rgba(255,255,255,0.35);
+            transform: scale(0.9);
+        }
+        #touch-controls .dpad .empty { visibility: hidden; }
+        #touch-controls .dpad .up { grid-column: 2; grid-row: 1; }
+        #touch-controls .dpad .left { grid-column: 1; grid-row: 2; }
+        #touch-controls .dpad .right { grid-column: 3; grid-row: 2; }
+        #touch-controls .dpad .down { grid-column: 2; grid-row: 3; }
+        #shop-btn {
+            pointer-events: auto;
+            background: rgba(255,215,0,0.2);
+            backdrop-filter: blur(4px);
+            border: 2px solid #ffd700;
+            border-radius: 50%;
+            width: 54px;
+            height: 54px;
+            color: #ffd700;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: flex-end;
+            margin-bottom: 4px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #shop-btn:active { transform: scale(0.85); background: rgba(255,215,0,0.35); }
+        @media (max-width: 500px) {
+            #ui { font-size: 11px; gap: 6px; padding: 4px 10px; top: 4px; }
+            #bonus-indicator { font-size: 12px; padding: 2px 8px; top: 45px; right: 6px; }
+            #dialog { padding: 18px 20px; min-width: 160px; }
+            #dialog .hero-emoji { font-size: 36px; }
+            #dialog h2 { font-size: 17px; }
+            #dialog p { font-size: 13px; }
+            #win { padding: 18px 20px; min-width: 180px; }
+            #win h2 { font-size: 18px; }
+            #shop { padding: 16px 18px; min-width: 200px; }
+            #shop .item { font-size: 12px; }
+            #touch-controls .dpad { grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px 44px; gap: 3px; }
+            #shop-btn { width: 46px; height: 46px; font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <canvas id="game" width="1000" height="650"></canvas>
+
+    <div id="ui">
+        <span>🐚 <span id="score">0</span>/5</span>
+        <span>🪙 <span id="coins">0</span></span>
+        <span>⭐ <span id="level-num">1</span>/7</span>
+        <span id="level-name">🏭 Завод</span>
+    </div>
+
+    <div id="bonus-indicator">⚡ Ускорение!</div>
+
+    <div id="dialog">
+        <span class="hero-emoji" id="dialog-emoji">🐰</span>
+        <h2 id="dialog-title">Привет!</h2>
+        <p id="dialog-text">Помоги мне собрать пластик!</p>
+        <button id="dialog-btn">🚀 Вперёд!</button>
+    </div>
+
+    <div id="win">
+        <h2 id="win-title">🎉 Уровень пройден!</h2>
+        <p id="win-msg">+2 🪙</p>
+        <p id="win-bonus-msg"></p>
+        <div class="stats" id="win-stats"></div>
+        <button id="win-btn">Дальше ➜</button>
+    </div>
+
+    <div id="shop">
+        <h2>🏪 Магазин</h2>
+        <div class="coins">🪙 <span id="shop-coins">0</span></div>
+        <div class="items">
+            <div class="item"><span>🛡️ Щит</span><button data-item="shield">5 🪙</button></div>
+            <div class="item"><span>⚡ Ускорение</span><button data-item="speed">10 🪙</button></div>
+            <div class="item"><span>🎨 Скин: 🐼 Панда</span><button data-item="skin_panda">8 🪙</button></div>
+            <div class="item"><span>🎨 Скин: 🦝 Енот</span><button data-item="skin_raccoon">8 🪙</button></div>
+        </div>
+        <button class="close-btn" id="shop-close">Закрыть</button>
+    </div>
+
+    <div id="touch-controls">
+        <div class="dpad">
+            <button class="up" data-key="ArrowUp">▲</button>
+            <button class="left" data-key="ArrowLeft">◀</button>
+            <button class="right" data-key="ArrowRight">▶</button>
+            <button class="down" data-key="ArrowDown">▼</button>
+            <div class="empty"></div>
+        </div>
+        <button id="shop-btn">🏪</button>
+    </div>
+</div>
+
+<script>
+    // ====== ПОЛНОСТЬЮ РАБОТАЮЩАЯ ВЕРСИЯ ДЛЯ ТЕЛЕФОНА ======
+    (function() {
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('score');
+        const coinsSpan = document.getElementById('coins');
+        const levelNumSpan = document.getElementById('level-num');
+        const levelNameSpan = document.getElementById('level-name');
+        const winDiv = document.getElementById('win');
+        const winTitle = document.getElementById('win-title');
+        const winMsg = document.getElementById('win-msg');
+        const winBonusMsg = document.getElementById('win-bonus-msg');
+        const winStats = document.getElementById('win-stats');
+        const winBtn = document.getElementById('win-btn');
+        const bonusIndicator = document.getElementById('bonus-indicator');
+        const dialogDiv = document.getElementById('dialog');
+        const dialogEmoji = document.getElementById('dialog-emoji');
+        const dialogTitle = document.getElementById('dialog-title');
+        const dialogText = document.getElementById('dialog-text');
+        const dialogBtn = document.getElementById('dialog-btn');
+        const shopDiv = document.getElementById('shop');
+        const shopCoinsSpan = document.getElementById('shop-coins');
+        const shopCloseBtn = document.getElementById('shop-close');
+
+        // Звук
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playTone(freq, dur, type='sine', vol=0.12) {
+            try { initAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type=type; o.frequency.value=freq; g.gain.value=vol; g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur); } catch(e) {}
+        }
+        function soundCollect() { playTone(880,0.1); setTimeout(()=>playTone(1100,0.08), 90); }
+        function soundLevelUp() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.13,'sine',0.09), i*120)); }
+        function soundBonus() { playTone(1400,0.07,'square',0.05); setTimeout(()=>playTone(1800,0.07,'square',0.05), 70); setTimeout(()=>playTone(2200,0.1,'square',0.05), 140); }
+        function soundShop() { playTone(660,0.1,'triangle',0.08); setTimeout(()=>playTone(880,0.12,'triangle',0.08), 100); }
+
+        // УРОВНИ
+        const LEVELS = [
+            { name: '🏭 Завод', bg: '#4a4a4a', ground: '#2d2d2d', hero: '🐰', heroName: 'Зайка', dialog: 'На заводе куча пластика! Помоги мне собрать бутылки!', bottleColor: '#b0b0b0', recycleColor: '#ff6b35', obstacles: [{x:200,y:440,w:80,h:20},{x:500,y:320,w:80,h:20},{x:720,y:470,w:80,h:20}], enemies: [{x:0,y:200,w:45,h:25,speed:1.5,dir:1,emoji:'🚗'}], playerSpeed: 4 },
+            { name: '🌾 Поле', bg: '#7cb342', ground: '#558b2f', hero: '🦊', heroName: 'Лисёнок', dialog: 'Поле страдает от пластиковых отходов... Спаси природу!', bottleColor: '#4caf50', recycleColor: '#ffeb3b', obstacles: [{x:150,y:470,w:100,h:15},{x:400,y:360,w:100,h:15},{x:650,y:520,w:100,h:15},{x:300,y:250,w:100,h:15}], enemies: [{x:0,y:180,w:45,h:25,speed:1.8,dir:1,emoji:'🚗'},{x:900,y:380,w:45,h:25,speed:1.8,dir:-1,emoji:'🚙'}], playerSpeed: 4.4 },
+            { name: '🌊 Море', bg: '#0277bd', ground: '#01579b', hero: '🐢', heroName: 'Черепаха', dialog: 'В море опасно! Помоги мне убрать пластик с пляжа.', bottleColor: '#00bcd4', recycleColor: '#ffd54f', obstacles: [{x:100,y:520,w:120,h:15},{x:350,y:420,w:120,h:15},{x:600,y:470,w:120,h:15},{x:200,y:300,w:120,h:15},{x:750,y:320,w:120,h:15}], enemies: [{x:0,y:150,w:45,h:25,speed:2.0,dir:1,emoji:'🚗'},{x:900,y:350,w:45,h:25,speed:2.0,dir:-1,emoji:'🚙'},{x:400,y:100,w:30,h:30,speed:1.5,dir:1,emoji:'🐦'}], playerSpeed: 4.8 },
+            { name: '❄️ Океан', bg: '#b3e5fc', ground: '#4dd0e1', hero: '🐧', heroName: 'Пингвин', dialog: 'Океан в опасности! Спаси моих друзей от пластика!', bottleColor: '#29b6f6', recycleColor: '#ff5252', obstacles: [{x:250,y:440,w:90,h:15},{x:500,y:360,w:90,h:15},{x:750,y:500,w:90,h:15},{x:100,y:280,w:90,h:15},{x:650,y:200,w:90,h:15}], enemies: [{x:0,y:120,w:45,h:25,speed:2.2,dir:1,emoji:'🚗'},{x:900,y:300,w:45,h:25,speed:2.2,dir:-1,emoji:'🚙'},{x:300,y:80,w:30,h:30,speed:1.8,dir:1,emoji:'🐦'},{x:700,y:120,w:30,h:30,speed:1.8,dir:-1,emoji:'🐦'}], playerSpeed: 5.2 },
+            { name: '🏔️ Горы', bg: '#8d8d8d', ground: '#5d5d5d', hero: '🐻', heroName: 'Медведь', dialog: 'В горах тоже есть мусор! Давай очистим их вместе!', bottleColor: '#a1887f', recycleColor: '#ffab40', obstacles: [{x:300,y:480,w:110,h:18},{x:550,y:380,w:110,h:18},{x:780,y:520,w:110,h:18},{x:100,y:400,w:110,h:18},{x:450,y:220,w:110,h:18},{x:700,y:280,w:110,h:18}], enemies: [{x:0,y:100,w:45,h:25,speed:2.5,dir:1,emoji:'🚗'},{x:900,y:250,w:45,h:25,speed:2.5,dir:-1,emoji:'🚙'},{x:200,y:60,w:30,h:30,speed:2.0,dir:1,emoji:'🐦'},{x:600,y:80,w:30,h:30,speed:2.0,dir:-1,emoji:'🐦'}], playerSpeed: 5.6 },
+            { name: '🌴 Джунгли', bg: '#2e7d32', ground: '#1b5e20', hero: '🐒', heroName: 'Обезьяна', dialog: 'Джунгли задыхаются от мусора! Помоги мне!', bottleColor: '#66bb6a', recycleColor: '#ff7043', obstacles: [{x:180,y:500,w:100,h:16},{x:420,y:400,w:100,h:16},{x:680,y:460,w:100,h:16},{x:50,y:300,w:100,h:16},{x:350,y:180,w:100,h:16},{x:600,y:280,w:100,h:16},{x:820,y:380,w:100,h:16}], enemies: [{x:0,y:80,w:45,h:25,speed:2.8,dir:1,emoji:'🚗'},{x:900,y:200,w:45,h:25,speed:2.8,dir:-1,emoji:'🚙'},{x:100,y:50,w:30,h:30,speed:2.2,dir:1,emoji:'🐦'},{x:500,y:60,w:30,h:30,speed:2.2,dir:-1,emoji:'🐦'},{x:800,y:100,w:30,h:30,speed:2.2,dir:1,emoji:'🐦'}], playerSpeed: 6.0 },
+            { name: '🏖️ Пляж', bg: '#ffd54f', ground: '#f9a825', hero: '🦀', heroName: 'Краб', dialog: 'Пляж полон бутылок! Давай сделаем его чистым!', bottleColor: '#ff8a65', recycleColor: '#4dd0e1', obstacles: [{x:220,y:490,w:90,h:15},{x:480,y:380,w:90,h:15},{x:720,y:510,w:90,h:15},{x:100,y:350,w:90,h:15},{x:380,y:220,w:90,h:15},{x:620,y:150,w:90,h:15},{x:820,y:280,w:90,h:15},{x:250,y:150,w:90,h:15}], enemies: [{x:0,y:60,w:45,h:25,speed:3.0,dir:1,emoji:'🚗'},{x:900,y:150,w:45,h:25,speed:3.0,dir:-1,emoji:'🚙'},{x:0,y:300,w:45,h:25,speed:3.5,dir:1,emoji:'🚗'},{x:900,y:450,w:45,h:25,speed:3.5,dir:-1,emoji:'🚙'},{x:200,y:40,w:30,h:30,speed:2.5,dir:1,emoji:'🐦'},{x:600,y:50,w:30,h:30,speed:2.5,dir:-1,emoji:'🐦'},{x:400,y:30,w:30,h:30,speed:2.5,dir:1,emoji:'🐦'}], playerSpeed: 6.5 }
+        ];
+
+        // ФИНАЛЬНЫЙ БОНУСНЫЙ УРОВЕНЬ
+        const FINAL_LEVEL = {
+            name: '♻️ Чистая планета',
+            bg: 'linear-gradient(135deg, #0a2a0a, #1a4a2a, #0a2a0a)',
+            hero: '🌍',
+            heroName: 'Все герои',
+            dialog: '🎉 Все герои собрались вместе! Очистим планету от пластика за 60 секунд! Собери 20 бутылок!',
+            bottleColor: '#ffd700',
+            recycleColor: '#00e5ff',
+            timeLimit: 60,
+            targetScore: 20
+        };
+
+        let currentLevel = 0;
+        let player, bottles, recycle, obstacles, enemies = [];
+        let score = 0, coins = 0, totalBottles = 0;
+        let keys = {}, gameWin = false;
+        let hasShield = false, shieldTimer = 0, hasSpeed = false, speedTimer = 0;
+        const SPEED_DURATION = 300, SHIELD_DURATION = 300;
+        let activeBonus = null;
+        let bonusCount = 0;
+        let isFinalLevel = false;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let finalHeroes = [];
+        let particles = [];
+        let trashItems = [];
+
+        let shopItems = {
+            shield: { bought: false, price: 5 },
+            speed: { bought: false, price: 10 },
+            skin_panda: { bought: false, price: 8 },
+            skin_raccoon: { bought: false, price: 8 }
+        };
+        let activeSkin = null;
+
+        function initFinalLevel() {
+            isFinalLevel = true;
+            const level = FINAL_LEVEL;
+            const baseSpeed = 7;
+
+            player = {
+                x: 400, y: 300, w: 40, h: 40,
+                speed: baseSpeed,
+                baseSpeed: baseSpeed,
+                emoji: '🌍',
+                name: 'Эко-герой'
+            };
+
+            finalHeroes = [
+                { x: 100, y: 100, w: 30, h: 30, speed: 1.5, dx: 1, dy: 0.5, emoji: '🐰' },
+                { x: 800, y: 500, w: 30, h: 30, speed: 1.8, dx: -0.7, dy: 1, emoji: '🦊' },
+                { x: 200, y: 500, w: 30, h: 30, speed: 1.2, dx: 1, dy: -0.8, emoji: '🐢' },
+                { x: 700, y: 100, w: 30, h: 30, speed: 1.6, dx: -1, dy: 0.7, emoji: '🐧' },
+                { x: 400, y: 100, w: 30, h: 30, speed: 1.4, dx: 0.5, dy: 1, emoji: '🐻' },
+                { x: 500, y: 500, w: 30, h: 30, speed: 1.9, dx: -0.8, dy: -0.5, emoji: '🐒' },
+                { x: 300, y: 300, w: 30, h: 30, speed: 1.7, dx: 1, dy: -0.6, emoji: '🦀' }
+            ];
+
+            trashItems = [];
+            for (let i = 0; i < 8; i++) {
+                trashItems.push({
+                    x: 50 + Math.random() * 900,
+                    y: 50 + Math.random() * 550,
+                    w: 25, h: 35,
+                    speed: 1.5 + Math.random() * 1.5,
+                    dx: (Math.random() - 0.5) * 2,
+                    dy: (Math.random() - 0.5) * 2,
+                    color: ['#ff6b35','#ffd700','#4caf50','#00bcd4','#ff5252','#ab47bc'][Math.floor(Math.random()*6)],
+                    emoji: '🍾'
+                });
+            }
+
+            bottles = [];
+            recycle = { x: 900, y: 550, w: 70, h: 70, color: '#00e5ff' };
+            obstacles = [];
+            enemies = [];
+
+            score = 0;
+            gameWin = false;
+            hasShield = false; hasSpeed = false;
+            shieldTimer = 0; speedTimer = 0;
+            activeBonus = null;
+            bonusIndicator.style.display = 'none';
+            winDiv.style.display = 'none';
+            dialogDiv.style.display = 'block';
+            scoreSpan.textContent = '0';
+            levelNumSpan.textContent = '⭐';
+            levelNameSpan.textContent = level.name;
+
+            dialogEmoji.textContent = '🌍';
+            dialogTitle.textContent = '🎊 ФИНАЛЬНЫЙ УРОВЕНЬ!';
+            dialogText.textContent = level.dialog;
+            dialogBtn.onclick = () => {
+                dialogDiv.style.display = 'none';
+                timeLeft = FINAL_LEVEL.timeLimit;
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        if (!gameWin) {
+                            winTitle.textContent = '⏰ Время вышло!';
+                            winMsg.textContent = 'Попробуй ещё раз!';
+                            winBonusMsg.textContent = 'Собрано: ' + score + '/' + FINAL_LEVEL.targetScore;
+                            winStats.textContent = '💪 Ты сможешь быстрее!';
+                            winBtn.textContent = '🔄 Попробовать снова';
+                            winBtn.onclick = () => { initFinalLevel(); };
+                            winDiv.style.display = 'block';
+                            soundLevelUp();
+                        }
+                    }
+                }, 1000);
+            };
+
+            winBtn.textContent = '🏆 Заново';
+            winBtn.onclick = resetGame;
+        }
+
+        function initLevel(index) {
+            isFinalLevel = false;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (index >= LEVELS.length) {
+                initFinalLevel();
+                return;
+            }
+
+            const level = LEVELS[index];
+            const baseSpeed = level.playerSpeed || 4;
+            let heroEmoji = level.hero;
+            if (activeSkin === 'panda') heroEmoji = '🐼';
+            else if (activeSkin === 'raccoon') heroEmoji = '🦝';
+
+            player = {
+                x: 50, y: 50, w: 40, h: 40,
+                speed: baseSpeed,
+                baseSpeed: baseSpeed,
+                emoji: heroEmoji,
+                name: activeSkin ? (activeSkin === 'panda' ? 'Панда' : 'Енот') : level.heroName
+            };
+
+            bottles = [];
+            for (let i = 0; i < 5; i++) {
+                let x, y, ok; let att = 0;
+                do {
+                    x = 80 + Math.random() * 860;
+                    y = 80 + Math.random() * 520;
+                    ok = true;
+                    for (let obs of level.obstacles) {
+                        if (x < obs.x + obs.w + 35 && x + 20 > obs.x &&
+                            y < obs.y + obs.h + 35 && y + 30 > obs.y) ok = false;
+                    }
+                    for (let e of level.enemies) {
+                        if (x < e.x + e.w + 35 && x + 20 > e.x &&
+                            y < e.y + e.h + 35 && y + 30 > e.y) ok = false;
+                    }
+                    if (x < player.x + player.w + 35 && x + 20 > player.x &&
+                        y < player.y + player.h + 35 && y + 30 > player.y) ok = false;
+                    att++;
+                } while (!ok && att < 200);
+                bottles.push({
+                    x, y, w: 20, h: 30,
+                    color: level.bottleColor,
+                    emoji: '🍾'
+                });
+            }
+
+            recycle = { x: 880, y: 520, w: 70, h: 70, color: level.recycleColor };
+            obstacles = level.obstacles.map(o => ({...o}));
+            enemies = level.enemies.map(e => ({...e}));
+
+            score = 0;
+            gameWin = false;
+            hasShield = false; hasSpeed = false;
+            shieldTimer = 0; speedTimer = 0;
+            activeBonus = null;
+            bonusIndicator.style.display = 'none';
+            winDiv.style.display = 'none';
+            dialogDiv.style.display = 'block';
+            scoreSpan.textContent = '0';
+            levelNumSpan.textContent = index + 1;
+            levelNameSpan.textContent = level.name;
+
+            dialogEmoji.textContent = heroEmoji;
+            dialogTitle.textContent = level.heroName + ' (Уровень ' + (index+1) + ')';
+            dialogText.textContent = level.dialog;
+            dialogBtn.onclick = () => {
+                dialogDiv.style.display = 'none';
+            };
+
+            winBtn.textContent = index === LEVELS.length - 1 ? '⭐ ФИНАЛ' : 'Дальше ➜';
+            winBtn.onclick = index === LEVELS.length - 1 ? () => { initFinalLevel(); } : nextLevel;
+        }
+
+        function resetGame() {
+            currentLevel = 0;
+            coins = 0;
+            totalBottles = 0;
+            bonusCount = 0;
+            coinsSpan.textContent = '0';
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            isFinalLevel = false;
+            initLevel(0);
+        }
+
+                function nextLevel() {
+            if (currentLevel < LEVELS.length - 1) {
+                currentLevel++;
+                initLevel(currentLevel);
+            } else {
+                initFinalLevel();
+            }
+        }
+
+        function spawnBonus() {
+            if (Math.random() > 0.30) return null;
+            const type = Math.random() > 0.5 ? 'speed' : 'shield';
+            return {
+                x: 50 + Math.random() * 880,
+                y: 50 + Math.random() * 540,
+                w: 30, h: 30,
+                type: type,
+                emoji: type === 'speed' ? '⚡' : '🛡️'
+            };
+        }
+
+        function applyBonus(type) {
+            if (type === 'speed') {
+                hasSpeed = true; speedTimer = SPEED_DURATION;
+                player.speed = player.baseSpeed * 2.2;
+                bonusIndicator.textContent = '⚡ Ускорение!';
+                bonusIndicator.style.display = 'block';
+                soundBonus();
+                bonusCount++;
+            } else if (type === 'shield') {
+                hasShield = true; shieldTimer = SHIELD_DURATION;
+                bonusIndicator.textContent = '🛡️ Щит!';
+                bonusIndicator.style.display = 'block';
+                soundBonus();
+                bonusCount++;
+            }
+        }
+
+        function openShop() {
+            shopCoinsSpan.textContent = coins;
+            shopDiv.style.display = 'block';
+            renderShopItems();
+        }
+
+        function renderShopItems() {
+            document.querySelectorAll('#shop .item button').forEach(btn => {
+                const item = btn.dataset.item;
+                const data = shopItems[item];
+                if (data.bought) {
+                    btn.textContent = '✅ Куплено';
+                    btn.disabled = true;
+                } else {
+                    btn.textContent = data.price + ' 🪙';
+                    btn.disabled = coins < data.price;
+                }
+            });
+        }
+
+        document.querySelectorAll('#shop .item button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const item = this.dataset.item;
+                const data = shopItems[item];
+                if (data.bought || coins < data.price) return;
+                coins -= data.price;
+                data.bought = true;
+                coinsSpan.textContent = coins;
+                soundShop();
+                if (item === 'shield') { hasShield = true; shieldTimer = 300; }
+                if (item === 'speed') { hasSpeed = true; speedTimer = 300; player.speed = player.baseSpeed * 1.15; }
+                if (item === 'skin_panda') { activeSkin = 'panda'; }
+                if (item === 'skin_raccoon') { activeSkin = 'raccoon'; }
+                renderShopItems();
+                shopCoinsSpan.textContent = coins;
+            });
+        });
+
+        shopCloseBtn.addEventListener('click', function() { shopDiv.style.display = 'none'; });
+        document.getElementById('shop-btn').addEventListener('click', function(e) {
+            e.preventDefault();
+            openShop();
+        });
+        document.getElementById('shop-btn').addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            openShop();
+        }, { passive: false });
+
+        // === УПРАВЛЕНИЕ ===
+        document.addEventListener('keydown', function(e) { keys[e.key] = true; });
+        document.addEventListener('keyup', function(e) { keys[e.key] = false; });
+
+        // Сенсорные кнопки
+        document.querySelectorAll('#touch-controls .dpad button').forEach(function(btn) {
+            const key = btn.dataset.key;
+            const start = function(e) { 
+                e.preventDefault(); 
+                keys[key] = true; 
+            };
+            const end = function(e) { 
+                e.preventDefault(); 
+                keys[key] = false; 
+            };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        });
+
+        // Активация звука
+        document.addEventListener('click', initAudio, { once: true });
+        document.addEventListener('touchstart', initAudio, { once: true });
+
+        // === ИГРОВОЙ ЦИКЛ ===
+        function gameLoop() {
+            if (isFinalLevel) {
+                gameLoopFinal();
+                return;
+            }
+
+            const level = LEVELS[currentLevel];
+            if (!level || dialogDiv.style.display !== 'none') { 
+                requestAnimationFrame(gameLoop); 
+                return; 
+            }
+
+            // Движение
+            let dx = 0, dy = 0;
+            if (keys['ArrowLeft'] || keys['a']) dx = -player.speed;
+            if (keys['ArrowRight'] || keys['d']) dx = player.speed;
+            if (keys['ArrowUp'] || keys['w']) dy = -player.speed;
+            if (keys['ArrowDown'] || keys['s']) dy = player.speed;
+            if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+
+            let nx = player.x + dx, ny = player.y + dy;
+            nx = Math.max(0, Math.min(canvas.width - player.w, nx));
+            ny = Math.max(0, Math.min(canvas.height - player.h, ny));
+
+            // Столкновения с препятствиями
+            let canX = true, canY = true;
+            const tX = {x:nx, y:player.y, w:player.w, h:player.h};
+            for (let obs of obstacles) {
+                if (tX.x < obs.x + obs.w && tX.x + tX.w > obs.x &&
+                    tX.y < obs.y + obs.h && tX.y + tX.h > obs.y) { canX = false; }
+            }
+            const tY = {x:player.x, y:ny, w:player.w, h:player.h};
+            for (let obs of obstacles) {
+                if (tY.x < obs.x + obs.w && tY.x + tY.w > obs.x &&
+                    tY.y < obs.y + obs.h && tY.y + tY.h > obs.y) { canY = false; }
+            }
+            if (canX) player.x = nx;
+            if (canY) player.y = ny;
+
+            // Враги
+            for (let e of enemies) {
+                e.x += e.speed * e.dir;
+                if (e.x > canvas.width - e.w || e.x < 0) e.dir *= -1;
+                if (!gameWin && player.x < e.x + e.w && player.x + player.w > e.x &&
+                    player.y < e.y + e.h && player.y + player.h > e.y) {
+                    if (hasShield) {
+                        e.dir *= -1;
+                        e.x += e.speed * e.dir * 5;
+                    } else {
+                        if (score > 0) {
+                            score--;
+                            scoreSpan.textContent = score;
+                            bottles.push({
+                                x: 50 + Math.random() * 850,
+                                y: 50 + Math.random() * 520,
+                                w: 20, h: 30,
+                                color: level.bottleColor,
+                                emoji: '🍾'
+                            });
+                            playTone(300, 0.15, 'sawtooth', 0.08);
+                        }
+                    }
+                }
+            }
+
+            // Таймеры бонусов
+            if (hasSpeed) {
+                speedTimer--;
+                if (speedTimer <= 0) {
+                    hasSpeed = false;
+                    player.speed = player.baseSpeed;
+                    bonusIndicator.style.display = 'none';
+                }
+            }
+            if (hasShield) {
+                shieldTimer--;
+                if (shieldTimer <= 0) {
+                    hasShield = false;
+                    bonusIndicator.style.display = 'none';
+                }
+            }
+
+            // Сбор бутылок
+            for (let i = bottles.length - 1; i >= 0; i--) {
+                const b = bottles[i];
+                if (player.x < b.x + b.w && player.x + player.w > b.x &&
+                    player.y < b.y + b.h && player.y + player.h > b.y) {
+                    bottles.splice(i, 1);
+                    score++;
+                    scoreSpan.textContent = score;
+                    totalBottles++;
+                    soundCollect();
+
+                    if (Math.random() < 0.35 && !activeBonus) {
+                        activeBonus = spawnBonus();
+                        if (activeBonus) {
+                            activeBonus.x = player.x + 50 + Math.random() * 100;
+                            activeBonus.y = player.y - 50 + Math.random() * 100;
+                            activeBonus.x = Math.max(20, Math.min(canvas.width - 50, activeBonus.x));
+                            activeBonus.y = Math.max(20, Math.min(canvas.height - 50, activeBonus.y));
+                        }
+                    }
+                }
+            }
+
+            // Подбор бонуса
+            if (activeBonus) {
+                const b = activeBonus;
+                if (player.x < b.x + b.w && player.x + player.w > b.x &&
+                    player.y < b.y + b.h && player.y + player.h > b.y) {
+                    applyBonus(b.type);
+                    activeBonus = null;
+                }
+            }
+
+            // Сдача в пункт приема
+            if (!gameWin && score >= 5 &&
+                player.x < recycle.x + recycle.w && player.x + player.w > recycle.x &&
+                player.y < recycle.y + recycle.h && player.y + player.h > recycle.y) {
+                gameWin = true;
+                const bonus = hasShield ? 3 : 2;
+                coins += bonus;
+                coinsSpan.textContent = coins;
+                soundLevelUp();
+
+                if (currentLevel === LEVELS.length - 1) {
+                    winTitle.textContent = '⭐ ФИНАЛЬНЫЙ УРОВЕНЬ!';
+                    winMsg.textContent = '🌍 Ты готов к главному испытанию!';
+                    winBonusMsg.textContent = '🪙 ' + coins + ' монет собрано';
+                    winStats.textContent = '📦 Бутылок: ' + totalBottles + ' | ⚡ Бонусов: ' + bonusCount;
+                    winBtn.textContent = '⭐ К ФИНАЛУ';
+                    winBtn.onclick = initFinalLevel;
+                } else {
+                    winTitle.textContent = '🎉 Уровень ' + (currentLevel+1) + ' пройден!';
+                    winMsg.textContent = '+' + bonus + ' 🪙 (' + (hasShield ? 'щит +1 бонус' : 'обычный') + ')';
+                    winBonusMsg.textContent = hasShield ? '🛡️ Щит спас тебя от врагов!' : '💪 Отличная работа!';
+                    winStats.textContent = '📦 Бутылок: ' + totalBottles + ' | ⚡ Бонусов: ' + bonusCount;
+                    winBtn.textContent = 'Дальше ➜';
+                    winBtn.onclick = nextLevel;
+                }
+                winDiv.style.display = 'block';
+            }
+
+            // === ОТРИСОВКА ===
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Фон уровня
+            ctx.fillStyle = level.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Земля/полосы
+            for (let i = 0; i < 20; i++) {
+                ctx.fillStyle = i % 2 === 0 ? level.ground : level.bg;
+                ctx.fillRect(i * 50, canvas.height - 30, 50, 30);
+            }
+
+            // Препятствия
+            obstacles.forEach(function(obs) {
+                ctx.fillStyle = '#5d4037';
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.fillStyle = '#3e2723';
+                ctx.fillRect(obs.x + 5, obs.y - 3, obs.w - 10, 5);
+            });
+
+            // Бутылки
+            bottles.forEach(function(b) {
+                ctx.fillStyle = b.color;
+                ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                ctx.shadowBlur = 8;
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(b.x + 5, b.y - 6, 10, 8);
+                ctx.font = '16px Arial';
+                ctx.fillStyle = 'white';
+                ctx.fillText('🍾', b.x + 2, b.y + 22);
+            });
+
+            // Активный бонус
+            if (activeBonus) {
+                ctx.shadowColor = 'rgba(255,215,0,0.6)';
+                ctx.shadowBlur = 25;
+                ctx.font = '36px Arial';
+                ctx.fillText(activeBonus.emoji, activeBonus.x, activeBonus.y + 30);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.font = '12px Arial';
+                ctx.fillText(activeBonus.type === 'speed' ? '⚡ Ускорение' : '🛡️ Щит', activeBonus.x - 10, activeBonus.y + 50);
+            }
+
+            // Пункт приёма
+            ctx.shadowColor = 'rgba(255,215,0,0.2)';
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = recycle.color;
+            ctx.fillRect(recycle.x, recycle.y, recycle.w, recycle.h);
+            ctx.shadowBlur = 0;
+            ctx.font = '40px Arial';
+            ctx.fillText('♻️', recycle.x + 12, recycle.y + 48);
+            if (score >= 5) {
+                ctx.fillStyle = '#ffeb3b';
+                ctx.font = '16px Arial';
+                ctx.fillText('✅ ГОТОВ', recycle.x - 5, recycle.y - 12);
+            }
+
+            // Враги
+            enemies.forEach(function(e) {
+                ctx.font = '30px Arial';
+                ctx.fillText(e.emoji, e.x, e.y + 25);
+            });
+
+            // Игрок
+            ctx.shadowColor = hasShield ? 'rgba(0,229,255,0.8)' : 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = hasShield ? 30 : 10;
+            ctx.font = '48px Arial';
+            ctx.fillText(player.emoji, player.x - 4, player.y + 40);
+            ctx.shadowBlur = 0;
+
+            // Щит-эффект
+            if (hasShield) {
+                ctx.strokeStyle = 'rgba(0,229,255,0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x + 20, player.y + 20, 30, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(0,229,255,0.2)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(player.x + 20, player.y + 20, 38, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Имя персонажа
+            ctx.fillStyle = 'white';
+            ctx.font = '14px Arial';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 6;
+            ctx.fillText(player.name, player.x - 2, player.y - 10);
+            ctx.shadowBlur = 0;
+
+            // Подсказка
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.font = '15px Arial';
+            ctx.fillText('Собери 5 бутылок → подойди к ♻️', 20, canvas.height - 12);
+
+            // Счётчик бутылок на поле
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            ctx.font = '17px Arial';
+            ctx.fillText('📦 ' + bottles.length, canvas.width - 80, 35);
+
+            // Индикаторы бонусов
+            if (hasSpeed) {
+                ctx.fillStyle = '#ffeb3b';
+                ctx.font = '14px Arial';
+                ctx.fillText('⚡ ' + Math.ceil(speedTimer/60) + 'с', canvas.width - 80, 60);
+            }
+            if (hasShield) {
+                ctx.fillStyle = '#00e5ff';
+                ctx.font = '14px Arial';
+                ctx.fillText('🛡️ ' + Math.ceil(shieldTimer/60) + 'с', canvas.width - 80, 80);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // === ИГРОВОЙ ЦИКЛ ФИНАЛЬНОГО УРОВНЯ ===
+        function gameLoopFinal() {
+            if (dialogDiv.style.display !== 'none') {
+                requestAnimationFrame(gameLoopFinal);
+                return;
+            }
+
+            // Движение игрока
+            let dx = 0, dy = 0;
+            if (keys['ArrowLeft'] || keys['a']) dx = -player.speed;
+            if (keys['ArrowRight'] || keys['d']) dx = player.speed;
+            if (keys['ArrowUp'] || keys['w']) dy = -player.speed;
+            if (keys['ArrowDown'] || keys['s']) dy = player.speed;
+            if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+
+            player.x = Math.max(0, Math.min(canvas.width - player.w, player.x + dx));
+            player.y = Math.max(0, Math.min(canvas.height - player.h, player.y + dy));
+
+            // Движение героев
+            finalHeroes.forEach(function(h) {
+                h.x += h.dx * h.speed;
+                h.y += h.dy * h.speed;
+                if (h.x < 0 || h.x > canvas.width - h.w) h.dx *= -1;
+                if (h.y < 0 || h.y > canvas.height - h.h) h.dy *= -1;
+            });
+
+            // Движение мусора
+            trashItems.forEach(function(t) {
+                t.x += t.dx * t.speed;
+                t.y += t.dy * t.speed;
+                if (t.x < 0 || t.x > canvas.width - t.w) t.dx *= -1;
+                if (t.y < 0 || t.y > canvas.height - t.h) t.dy *= -1;
+            });
+
+            // Сбор мусора
+            for (let i = trashItems.length - 1; i >= 0; i--) {
+                const t = trashItems[i];
+                if (player.x < t.x + t.w && player.x + player.w > t.x &&
+                    player.y < t.y + t.h && player.y + player.h > t.y) {
+                    trashItems.splice(i, 1);
+                    score++;
+                    scoreSpan.textContent = score;
+                    totalBottles++;
+                    soundCollect();
+
+                    setTimeout(function() {
+                        if (!gameWin && timeLeft > 0) {
+                            trashItems.push({
+                                x: 50 + Math.random() * 900,
+                                y: 50 + Math.random() * 550,
+                                w: 25, h: 35,
+                                speed: 1.5 + Math.random() * (1 + score / 10),
+                                dx: (Math.random() - 0.5) * 2,
+                                dy: (Math.random() - 0.5) * 2,
+                                color: ['#ff6b35','#ffd700','#4caf50','#00bcd4','#ff5252','#ab47bc'][Math.floor(Math.random()*6)],
+                                emoji: '🍾'
+                            });
+                        }
+                    }, 500);
+
+                    if (score >= FINAL_LEVEL.targetScore && !gameWin) {
+                        gameWin = true;
+                        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+                        coins += 10;
+                        coinsSpan.textContent = coins;
+                        soundLevelUp();
+                        
+                        winTitle.textContent = '🌍 ПЛАНЕТА СПАСЕНА!';
+                        winMsg.textContent = '🎊 Ты очистил весь пластик!';
+                        winBonusMsg.textContent = '🪙 +10 монет! Всего: ' + coins;
+                        winStats.textContent = '⏱️ ' + (FINAL_LEVEL.timeLimit - timeLeft) + ' сек | 📦 ' + totalBottles + ' бутылок | ⚡ ' + bonusCount + ' бонусов';
+                        winBtn.textContent = '🏆 Играть сначала';
+                        winBtn.onclick = resetGame;
+                        winDiv.style.display = 'block';
+                        
+                        for (let i = 0; i < 50; i++) {
+                            particles.push({
+                                x: 500, y: 300,
+                                vx: (Math.random() - 0.5) * 15,
+                                vy: (Math.random() - 0.5) * 15 - 5,
+                                life: 100,
+                                color: ['#ff0','#f00','#0f0','#00f','#f0f','#0ff'][Math.floor(Math.random()*6)],
+                                size: 4 + Math.random() * 6
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Обновление частиц
+            particles.forEach(function(p) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life--;
+            });
+            particles = particles.filter(function(p) { return p.life > 0; });
+
+            // === ОТРИСОВКА ФИНАЛЬНОГО УРОВНЯ ===
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, '#0a2a0a');
+            grad.addColorStop(0.5, '#1a5a2a');
+            grad.addColorStop(1, '#0a2a0a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + Math.random() * 0.7) + ')';
+                ctx.beginPath();
+                ctx.arc(20 + Math.random() * 960, 20 + Math.random() * 610, 1 + Math.random() * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            finalHeroes.forEach(function(h) {
+                ctx.font = '30px Arial';
+                ctx.fillText(h.emoji, h.x, h.y + 25);
+            });
+
+            trashItems.forEach(function(t) {
+                ctx.fillStyle = t.color;
+                ctx.shadowColor = 'rgba(255,215,0,0.2)';
+                ctx.shadowBlur = 10;
+                ctx.fillRect(t.x, t.y, t.w, t.h);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(t.x + 5, t.y - 5, 15, 8);
+                ctx.font = '16px Arial';
+                ctx.fillStyle = 'white';
+                ctx.fillText('🍾', t.x + 2, t.y + 22);
+            });
+
+            ctx.shadowColor = 'rgba(0,229,255,0.4)';
+            ctx.shadowBlur = 25;
+            ctx.fillStyle = recycle.color;
+            ctx.fillRect(recycle.x, recycle.y, recycle.w, recycle.h);
+            ctx.shadowBlur = 0;
+            ctx.font = '40px Arial';
+            ctx.fillText('♻️', recycle.x + 12, recycle.y + 48);
+
+            ctx.shadowColor = 'rgba(0,229,255,0.5)';
+            ctx.shadowBlur = 20;
+            ctx.font = '52px Arial';
+            ctx.fillText(player.emoji, player.x - 6, player.y + 42);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = 'white';
+            ctx.font = '28px Arial';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 10;
+            const timeColor = timeLeft <= 10 ? '#ff0000' : '#ffffff';
+            ctx.fillStyle = timeColor;
+            ctx.fillText('⏱️ ' + timeLeft + 'с', canvas.width - 150, 50);
+            ctx.fillStyle = '#ffd700';
+            ctx.fillText('🎯 ' + score + '/' + FINAL_LEVEL.targetScore, canvas.width - 150, 90);
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '16px Arial';
+            ctx.fillText('🌍 Собирай мусор! Очисти планету!', 20, canvas.height - 15);
+
+            particles.forEach(function(p) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 100;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (p.life / 100), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            requestAnimationFrame(gameLoopFinal);
+        }
+
+        // ========== ЗАПУСК ==========
+        initLevel(0);
+        gameLoop();
+
+        // Активация звука по клику
+        document.addEventListener('click', initAudio, { once: true });
+        document.addEventListener('touchstart', initAudio, { once: true });
+
+    })(); // Конец самовызывающейся функции
+</script>
+</body>
+</html>
